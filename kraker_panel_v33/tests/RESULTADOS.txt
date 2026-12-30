@@ -1,0 +1,45 @@
+BASH OK install.sh
+BASH OK lib/common.sh
+BASH OK menu.sh
+BASH OK modules/antimulti.sh
+BASH OK modules/badvpn.sh
+BASH OK modules/diagnose.sh
+BASH OK modules/dropbear.sh
+BASH OK modules/gaming.sh
+BASH OK modules/installdist.sh
+BASH OK modules/net_tune.sh
+BASH OK modules/ports.sh
+BASH OK modules/quickstart.sh
+BASH OK modules/security.sh
+BASH OK modules/services.sh
+BASH OK modules/ssl.sh
+BASH OK modules/torrentblock.sh
+BASH OK modules/uninstall.sh
+BASH OK modules/users.sh
+BASH OK modules/watchdog.sh
+PYTHON OK lib/gateway.py
+PYTHON OK lib/udpgw_check.py
+PYTHON OK tests/check.py
+PYTHON OK tests/test_gateway.py
+PYTHON OK tests/test_udpgw.py
+OK: inventario, sintaxis y controles estáticos específicos.
+test_concurrent_sessions (__main__.TestGateway.test_concurrent_sessions) ... Executing <Task pending name='Task-1' coro=<TestGateway.asyncSetUp() running at kraker_panel_v33/tests/test_gateway.py:45> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at python3.12/asyncio/tasks.py:712> cb=[_run_until_complete_cb() at python3.12/asyncio/base_events.py:181] created at python3.12/asyncio/runners.py:100> took 0.177 seconds
+ok
+test_direct_client_first (__main__.TestGateway.test_direct_client_first) ... ok
+test_direct_server_first (__main__.TestGateway.test_direct_server_first) ... ok
+test_legacy_fragment_and_pipelined_data (__main__.TestGateway.test_legacy_fragment_and_pipelined_data) ... Executing <Task pending name='Task-83' coro=<TestGateway.asyncSetUp() running at kraker_panel_v33/tests/test_gateway.py:45> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at python3.12/asyncio/tasks.py:712> cb=[_run_until_complete_cb() at python3.12/asyncio/base_events.py:181] created at python3.12/asyncio/runners.py:100> took 0.139 seconds
+ok
+test_websocket_binary_and_ping (__main__.TestGateway.test_websocket_binary_and_ping) ... Executing <Task pending name='Task-98' coro=<TestGateway.asyncSetUp() running at kraker_panel_v33/tests/test_gateway.py:45> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at python3.12/asyncio/tasks.py:712> cb=[_run_until_complete_cb() at python3.12/asyncio/base_events.py:181] created at python3.12/asyncio/runners.py:100> took 0.109 seconds
+ok
+test_websocket_invalid_mask (__main__.TestGateway.test_websocket_invalid_mask) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.917s
+
+OK
+test_udp_roundtrip (__main__.TestRelay.test_udp_roundtrip) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+OK
