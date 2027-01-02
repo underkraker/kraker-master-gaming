@@ -61,6 +61,14 @@ async def main():
             assert (await c.post("/api/probe", auth=auth, headers=headers)).status_code == 429
             assert (await c.get("/api/status", auth=auth)).json()["probe"]["received"]==15
             assert (await c.post("/api/exec", auth=auth, headers=headers)).status_code == 404
+            seen=[]
+            web.admin_call=lambda data: seen.append(data) or {"ok":True,"message":"simulado"}
+            admin_headers={"Origin":"http://127.0.0.1:8787","X-Kraker-Action":"admin"}
+            assert (await c.post("/api/admin",auth=auth,headers=headers,json={"action":"users.list"})).status_code == 403
+            assert (await c.post("/api/admin",auth=auth,headers={**admin_headers,"Origin":"http://evil.test"},json={"action":"users.list"})).status_code == 403
+            assert (await c.post("/api/admin",auth=auth,headers=admin_headers,json={"action":"users.list"})).json()["ok"]
+            assert seen==[{"action":"users.list"}]
+            assert (await c.post("/api/admin",auth=auth,headers=admin_headers,json={"action":"x"*9000})).status_code == 413
             assert web.parse_probe(SAMPLE.replace("5/5","0/5")) is None
             assert web.parse_probe(SAMPLE+SAMPLE) is None
         t2 = httpx.ASGITransport(app=web.app, client=("192.0.2.1", 4321))
