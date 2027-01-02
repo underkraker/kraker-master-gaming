@@ -1,0 +1,41 @@
+namespace kraker
+
+test "sample total loss" {
+    let xs: Vec<u64> = []
+    let s = stats(xs, 5)
+    assert s.received == 0
+    assert s.attempts == 5
+    assert s.jitter_us == 0
+}
+test "one sample" {
+    let xs: Vec<u64> = [1234]
+    let s = stats(xs, 1)
+    assert s.mean_us == 1234
+    assert s.min_us == 1234
+    assert s.max_us == 1234
+    assert s.jitter_us == 0
+}
+test "mixed samples and failure" {
+    let xs: Vec<u64> = [1000, 3000, 2000]
+    let s = stats(xs, 5)
+    assert s.received == 3
+    assert s.min_us == 1000
+    assert s.max_us == 3000
+    assert s.mean_us == 2000
+    assert s.jitter_us == 1500
+    assert report(s).contains("fallos=2")
+}
+test "healthy stays healthy" {
+    assert decision(ServiceState { enabled: true, active: true, ports_ok: true }, 0, 400) == "SANO"
+}
+test "degraded active service never restarted" {
+    assert decision(ServiceState { enabled: true, active: true, ports_ok: false }, 0, 400) == "DEGRADADO: revisar sin reiniciar"
+}
+test "disabled service stays disabled" {
+    assert decision(ServiceState { enabled: false, active: false, ports_ok: false }, 0, 400) == "IGNORAR"
+}
+test "cooldown and attempt limit" {
+    assert decision(ServiceState { enabled: true, active: false, ports_ok: false }, 3, 400) == "REVISAR MANUALMENTE"
+    assert decision(ServiceState { enabled: true, active: false, ports_ok: false }, 1, 299) == "ESPERAR"
+    assert decision(ServiceState { enabled: true, active: false, ports_ok: false }, 1, 300) == "RECUPERACION POSIBLE"
+}
