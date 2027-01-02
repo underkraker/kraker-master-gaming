@@ -108,6 +108,9 @@ AccuracySec=5s
 [Install]
 WantedBy=timers.target
 UNIT
+if [[ -f /etc/systemd/system/kraker-web-control.socket ]] && getent group kraker-web-control >/dev/null; then
+    sed -i '/^DynamicUser=yes/a SupplementaryGroups=kraker-web-control' "$units/kraker-web.service"
+fi
 chmod 644 "$units/kraker-web.service" "$units/kraker-web-snapshot.service" "$units/kraker-web-snapshot.timer"
 systemctl daemon-reload
 systemctl start kraker-web-snapshot.service
