@@ -1,0 +1,69 @@
+namespace kraker
+
+// BadVPN PacketProto, IPv4 loopback. Length prefix and connection ID little
+// endian, destination port network byte order (matches v3.3 Python diagnostic).
+pub fn packet(port: u16, token: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    out.push_u16_le((9 + token.len()).to_u16())
+    out.push_byte(0)
+    out.push_u16_le(1)
+    out.push_byte(127)
+    out.push_byte(0)
+    out.push_byte(0)
+    out.push_byte(1)
+    out.push_u16_be(port)
+    out.push_bytes(token)
+    out
+}
+
+priv fn wait_read(fd: std.os.Fd, deadline: u64) needs { std.sys.Poll, std.sys.Clock } fails { std.sys.IoError } {
+    let now = std.sys.Clock.now()
+    if now >= deadline { fail std.sys.IoError { kind: .TimedOut, path: "BadVPN" } }
+    let p = std.sys.Poll.open()?
+    defer { std.sys.Poll.close(mut p) ?? () }
+    std.sys.Poll.register_fd(mut p, fd.borrow(), .{ raw: 1 }, std.sys.Interest.of(.Readable))?
+    let events: Vec<std.sys.PollEvent> = []
+    let n = std.sys.Poll.wait(mut p, mut events, .Some(deadline - now))?
+    if n == 0 { fail std.sys.IoError { kind: .TimedOut, path: "BadVPN" } }
+}
+
+priv fn read_exact(fd: std.os.Fd, n: u64, deadline: u64) -> std.bytes.Bytes needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { std.sys.IoError } {
+    let out = std.bytes.Bytes.new()
+    while out.len() < n {
+        wait_read(fd, deadline)?
+        let got = std.sys.Net.recv_upto(fd, mut out, n - out.len())?
+        if got == 0 { fail std.sys.IoError { kind: .UnexpectedEof, path: "BadVPN" } }
+    }
+    out
+}
+
+pub fn probe(port: u16) -> u64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { std.sys.IoError, std.os.Errno } {
+    let udp = std.sys.Net.socket(.V4, .Datagram)?
+    defer { std.sys.Net.close_quiet(move udp) }
+    std.sys.Net.bind(udp, std.sys.SocketAddr.localhost(0))?
+    let udp_port = std.sys.Net.local_port(udp)?
+    let tcp = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), .Some(.{ sec: 3, nsec: 0 }))?
+    defer { std.sys.Net.close_quiet(move tcp) }
+    let token = std.sys.Random.bytes(24)?
+    let wire = packet(udp_port, token)
+    let start = std.sys.Clock.now()
+    let deadline = start + 3000000000
+    std.sys.Net.send(tcp, wire)?
+    wait_read(udp, deadline)?
+    let data = std.bytes.Bytes.new()
+    let peer = std.sys.Net.recv_from(udp, mut data, 512)?
+    if peer.len != token.len() || !std.bytes.eq(data, token) {
+        fail std.sys.IoError { kind: .Invalid, path: "BadVPN: token UDP distinto" }
+    }
+    let sent = std.sys.Net.send_to(udp, peer.addr, data)?
+    if sent != token.len() { fail std.sys.IoError { kind: .Invalid, path: "BadVPN: UDP incompleto" } }
+    let returned = read_exact(tcp, wire.len(), deadline)?
+    if !std.bytes.eq(wire, returned) { fail std.sys.IoError { kind: .Invalid, path: "BadVPN: trama distinta" } }
+    (std.sys.Clock.now() - start) / 1000
+}
+
+test "packet byte order and length" {
+    let token: Vec<u8> = [1, 2, 3]
+    let expected: Vec<u8> = [12, 0, 0, 1, 0, 127, 0, 0, 1, 0x12, 0x34, 1, 2, 3]
+    assert std.bytes.eq(packet(0x1234, token), expected)
+}
