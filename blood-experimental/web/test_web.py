@@ -66,7 +66,27 @@ async def main():
         t2 = httpx.ASGITransport(app=web.app, client=("192.0.2.1", 4321))
         async with httpx.AsyncClient(transport=t2, base_url="http://127.0.0.1:8787") as c:
             assert (await c.get("/", auth=auth)).status_code == 403
-    print("OK: auth, loopback/Host, CSRF, assets, data, probe, cooldown, no shell endpoint.")
+        # Direct TLS mode: only the configured client IP, exact TLS origin
+        # and host are accepted. Preserve private defaults when env absent.
+        os.environ["KRAKER_DIRECT_IP"] = "192.0.2.10"
+        os.environ["KRAKER_ALLOWED_IP"] = "198.51.100.20"
+        try:
+            direct = httpx.ASGITransport(app=web.app, client=("198.51.100.20", 1234))
+            async with httpx.AsyncClient(transport=direct, base_url="https://192.0.2.10:8443") as c:
+                assert (await c.get("/")).status_code == 401
+                assert (await c.get("/", auth=auth)).status_code == 200
+                assert (await c.get("/api/status", auth=auth, headers={"Host":"localhost:8787"})).status_code == 403
+                assert (await c.post("/api/probe", auth=auth, headers={"Origin":"http://192.0.2.10:8443","X-Kraker-Action":"diagnostic"})).status_code == 403
+                web.last_attempt = -1000
+                assert (await c.post("/api/probe", auth=auth, headers={"Origin":"https://192.0.2.10:8443","X-Kraker-Action":"diagnostic"})).status_code == 200
+                assert (await c.get("http://192.0.2.10:8443/", auth=auth)).status_code == 403
+            blocked = httpx.ASGITransport(app=web.app, client=("198.51.100.21", 1234))
+            async with httpx.AsyncClient(transport=blocked, base_url="https://192.0.2.10:8443") as c:
+                assert (await c.get("/", auth=auth)).status_code == 403
+        finally:
+            os.environ.pop("KRAKER_DIRECT_IP", None)
+            os.environ.pop("KRAKER_ALLOWED_IP", None)
+    print("OK: auth, loopback/Host, direct HTTPS allowlist, CSRF, assets, data, probe, cooldown, no shell endpoint.")
 
 if __name__=="__main__":
     asyncio.run(main())
