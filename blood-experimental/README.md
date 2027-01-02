@@ -120,3 +120,41 @@ Validación: `python3 test_pro.py` después de compilar Blood comprueba las 19
 rutas con acciones simuladas, orden de números, anchos 40 y 80 columnas,
 cancelaciones, actualización desde las versiones conocidas y reversión en
 directorios temporales. No se ha ejecutado la actualización sobre la VPS.
+
+## GAMING PRO Dashboard (diseño opción 2)
+
+Nuevo diseño de terminal con logotipo, recuadros ANSI, estado de siete
+componentes, tarjetas de RAM/carga/RTT/usuarios registrados y todas las 19
+opciones visibles en el menú (en terminales de poca altura hay que desplazar).
+Las etiquetas y marcos se ajustan al ancho. Los submenús SSL, BadVPN, Blood y
+Watchdog comparten el diseño enmarcado; los módulos heredados de usuarios y
+servicios conservan sus pantallas internas originales.
+
+Instalación en una VPS que ya tiene v3.3 y Blood compilado:
+
+```bash
+cd /root/kraker-master-gaming/blood-experimental
+git pull --ff-only origin blood-experimental
+bash install-dashboard.sh
+kraker
+```
+
+El instalador acepta el menú v3.3, Blood anterior y GAMING PRO reconocidos
+por SHA256; conserva el respaldo del menú v3.3 original. No cambia servicios
+ni firewall. Para volver al menú v3.3: `bash install-dashboard.sh --revert`.
+
+Para actualizar la tarjeta de RTT, selecciona 14 > 02 (o 03 > 03) y vuelve
+al menú principal. Se registra únicamente la última prueba nativa local
+válida, incluidas las pruebas fallidas, en /etc/kraker/blood-last-probe.tsv
+con fecha y rondas recibidas. Se muestra el promedio ponderado de las
+muestras exitosas; no es latencia a servidores de juegos. Si no existe una
+prueba registrada, aparece SIN PRUEBA. El contador de usuarios representa
+registros únicos de la base del panel, no conexiones simultáneas.
+Los estados de servicios son estados systemd y no garantizan que el tráfico
+funcione; para verificarlo usa las pruebas correspondientes.
+
+Validación aislada: `python3 test_dashboard.py` comprueba las 19 rutas y
+submenús con servicios simulados, encuadres a 40 y 80 columnas, persistencia
+de RTT correcto y de fallos, cancelación, actualización desde versiones
+anteriores, rechazo de menús desconocidos y reversión. No se ejecutó el
+instalador contra la VPS.
