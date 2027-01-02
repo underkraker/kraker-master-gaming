@@ -1,0 +1,129 @@
+namespace kraker
+
+// Unidad: microsegundos. Las muestras fallidas cuentan como pérdida de prueba,
+// no se incluyen en los cálculos de tiempo.
+@derive(Copy)
+pub struct Stats {
+    attempts: u64,
+    received: u64,
+    min_us: u64,
+    max_us: u64,
+    mean_us: u64,
+    jitter_us: u64
+}
+
+pub fn stats(values: [u64], attempts: u64) -> Stats {
+    if values.len() == 0 {
+        return Stats { attempts, received: 0, min_us: 0, max_us: 0, mean_us: 0, jitter_us: 0 }
+    }
+    let lo = values[0]
+    let hi = values[0]
+    let sum: u64 = 0
+    let delta: u64 = 0
+    let prev = values[0]
+    for v in values {
+        lo = std.num.min(lo, v)
+        hi = std.num.max(hi, v)
+        sum += v
+        delta += if v >= prev { v - prev } else { prev - v }
+        prev = v
+    }
+    let n = values.len()
+    Stats {
+        attempts,
+        received: n,
+        min_us: lo,
+        max_us: hi,
+        mean_us: sum / n,
+        jitter_us: if n > 1 { delta / (n - 1) } else { 0 }
+    }
+}
+
+// Política sin efectos: el supervisor actual continúa administrando systemd.
+@derive(Copy)
+pub struct ServiceState { enabled: bool, active: bool, ports_ok: bool }
+pub fn decision(state: ServiceState, tries: u64, elapsed_s: u64) -> str {
+    if !state.enabled { return "IGNORAR" }
+    if state.active {
+        if state.ports_ok { return "SANO" }
+        return "DEGRADADO: revisar sin reiniciar"
+    }
+    if tries >= 3 { return "REVISAR MANUALMENTE" }
+    if elapsed_s < 300 { return "ESPERAR" }
+    "RECUPERACION POSIBLE"
+}
+
+pub fn report(s: Stats) -> str {
+    let failures = if s.attempts >= s.received { s.attempts - s.received } else { 0 }
+    "OK ${s.received}/${s.attempts} | fallos=$failures | RTT min/medio/max (us)=${s.min_us}/${s.mean_us}/${s.max_us} | variacion (us)=${s.jitter_us}\n"
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() == 0 {
+            std.sys.Stdio.write_out("KRAKER BLOOD experimental\nUso: kraker-blood probe | status | stats INTENTOS RTT_US... | watchdog-sim ESTADO INTENTOS SEGUNDOS\nNo modifica la VPS. Las muestras deben obtenerse de una prueba real.\n")?
+            return 0
+        }
+        if args[0] == "watchdog-sim" && args.len() == 4 {
+            let state = match args[1] {
+                "disabled" => ServiceState { enabled: false, active: false, ports_ok: false },
+                "healthy" => ServiceState { enabled: true, active: true, ports_ok: true },
+                "degraded" => ServiceState { enabled: true, active: true, ports_ok: false },
+                "down" => ServiceState { enabled: true, active: false, ports_ok: false },
+                _ => {
+                    std.sys.Stdio.write_out("Estados: disabled, healthy, degraded, down\n")?
+                    return 2
+                }
+            }
+            let tries = std.num.parse_u64(args[2])?
+            let elapsed = std.num.parse_u64(args[3])?
+            std.sys.Stdio.write_out("Simulacion (sin reiniciar): ${decision(state, tries, elapsed)}\n")?
+            return 0
+        }
+        if args[0] == "status" && args.len() == 1 {
+            let bbr = std.sys.Fs.read_text("/proc/sys/net/ipv4/tcp_congestion_control") ?? "no disponible"
+            let qdisc = std.sys.Fs.read_text("/proc/sys/net/core/default_qdisc") ?? "no disponible"
+            std.sys.Stdio.write_out("Congestion TCP: ${bbr.trim()} | Qdisc: ${qdisc.trim()}\n")?
+            return 0
+        }
+        if args[0] == "probe" && args.len() == 1 {
+            let ports: Vec<u16> = [7100, 7200, 7300]
+            let failure = false
+            std.sys.Stdio.write_out("Diagnostico BadVPN local: no es ping al juego.\n")?
+            for port in ports {
+                let values: Vec<u64> = []
+                for _ in 0..5u64 {
+                    let result: Option<u64> = try probe(port)
+                    if result is .Some(value) { values.push(value) }
+                }
+                let s = stats(values, 5)
+                std.sys.Stdio.write_out("TCP $port: ${report(s)}")?
+                if s.received != 5 { failure = true }
+            }
+            if failure { return 1 }
+            return 0
+        }
+        if args[0] != "stats" || args.len() < 2 {
+            std.sys.Stdio.write_out("Argumentos invalidos. Usa stats INTENTOS RTT_US...\n")?
+            return 2
+        }
+        let attempts = std.num.parse_u64(args[1])?
+        if attempts == 0 || attempts > 1000 || args.len()-2 > attempts {
+            std.sys.Stdio.write_out("Intentos invalidos (1 a 1000).\n")?
+            return 2
+        }
+        let values: Vec<u64> = []
+        for i in 2..args.len() {
+            let v = std.num.parse_u64(args[i])?
+            if v > 60000000 {
+                std.sys.Stdio.write_out("Muestra fuera de rango (0 a 60 s).\n")?
+                return 2
+            }
+            values.push(v)
+        }
+        let s = stats(values, attempts)
+        std.sys.Stdio.write_out(report(s))?
+        if s.received == attempts { 0 } else { 1 }
+    }
+}
