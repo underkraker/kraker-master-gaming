@@ -81,3 +81,42 @@ Pruebas de la integración: `python3 test_menu.py` después de compilar,
 en temporales aislados, comprueba instalación repetida, llamada CLI, opción
 19, retorno al menú, restauración y rechazo de cambios desconocidos.
 No ejecuta el instalador real sobre /opt/kraker durante la prueba.
+
+## Interfaz GAMING PRO (recomendada)
+
+La interfaz PRO mantiene el núcleo v3.3 y agrupa las 19 opciones con números
+consecutivos. Emplea dos columnas en terminales anchos o una en terminales
+estrechos. Muestra carga de 1 minuto (no porcentaje de CPU), RAM, control TCP,
+qdisc, estado systemd de BadVPN y disponibilidad del ejecutable Blood. Esos
+indicadores no sustituyen las pruebas de tráfico.
+
+En la VPS donde ya se compiló Blood:
+
+```bash
+cd /root/kraker-master-gaming/blood-experimental
+git pull --ff-only origin blood-experimental
+bash install-pro.sh
+kraker
+```
+
+El instalador PRO acepta solo el menú v3.3 publicado, la integración Blood
+anterior o el PRO exacto. Utiliza el mismo respaldo original y bloqueo de
+instalación; no necesita reiniciar servicios, cambia únicamente los archivos
+del menú y, si hace falta, copia el ejecutable de diagnóstico. No sustituye
+ninguno de los módulos de conexión. Para revertir: `bash install-pro.sh --revert`.
+
+Nueva numeración:
+01 instalación rápida, 02 SSL/WS, 03 BadVPN, 04 Dropbear, 05 firewall,
+06 servicios, 07 usuarios, 08 Fail2Ban, 09 TTY, 10 P2P, 11 configurar BBR,
+12 estado BBR, 13 diagnóstico Gaming, 14 Blood, 15 Watchdog, 16 diagnóstico
+completo, 17 revertir red, 18 preparar paquete, 19 desinstalar.
+00 vuelve/actualiza y Q sale. Los comandos de terminal existentes se conservan.
+
+Submenús PRO nuevos: SSL, BadVPN, Blood y Watchdog. Los módulos internos de
+usuarios, servicios y otras funciones conservan su interfaz y lógica v3.3.
+TTY y P2P siguen siendo diagnósticos, no bloqueadores activos.
+
+Validación: `python3 test_pro.py` después de compilar Blood comprueba las 19
+rutas con acciones simuladas, orden de números, anchos 40 y 80 columnas,
+cancelaciones, actualización desde las versiones conocidas y reversión en
+directorios temporales. No se ha ejecutado la actualización sobre la VPS.
