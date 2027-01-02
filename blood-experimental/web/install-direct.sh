@@ -129,6 +129,9 @@ UMask=0077
 [Install]
 WantedBy=multi-user.target
 UNIT
+if [[ -f /etc/systemd/system/kraker-web-control.socket ]] && getent group kraker-web-control >/dev/null; then
+    sed -i '/^DynamicUser=yes/a SupplementaryGroups=kraker-web-control' "$unit"
+fi
 chmod 644 "$unit"
 systemctl daemon-reload
 systemctl enable --now kraker-web-https.service
