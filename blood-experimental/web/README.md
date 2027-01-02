@@ -60,3 +60,58 @@ de autenticación, Host/loopback, solicitudes de origen ajeno, assets,
 respuesta de datos, resultados de diagnóstico simulados, limitación de
 pruebas y ausencia de endpoint de comandos. Se verificó sintaxis de Python,
 JavaScript y shell. No se realizó instalación real en la VPS.
+
+## Acceso directo por IP (HTTPS restringido)
+
+El instalador unificado `../install-all.sh --direct IP_VPS [IP_CLIENTE]`
+instala el panel de terminal, Blood, dashboard y web en una VPS Ubuntu 24.04
+x86_64. Si ya están instalados, reconoce las versiones conocidas y conserva
+servicios y contraseña. En una VPS nueva sí provisiona servicios. Para
+acceso solo privado, omite `--direct`.
+
+La opción directa crea un servicio web independiente en **TCP 8443** con
+TLS y permite solo la IPv4 pública desde la sesión SSH actual (o la indicada
+explícitamente). Si UFW está activo añade una regla limitada a esa IP, sin
+habilitar UFW ni tocar puertos de juegos. Si UFW está inactivo el control de
+acceso de la aplicación bloquea otras direcciones, pero el socket TLS es
+alcanzable. Revisa también el firewall del proveedor. No se exponen acciones
+mutables ni comandos root. Se conserva el servidor privado en 8787.
+
+Ejemplo (conéctate desde la misma Wi-Fi que usarás en Chrome, sin la VPN):
+
+```bash
+cd /root/kraker-master-gaming/blood-experimental
+git pull --ff-only origin blood-experimental
+bash install-all.sh --direct IP_DE_TU_VPS
+```
+
+Desde el teléfono abre `https://IP_DE_TU_VPS:8443` **después de instalar
+la CA privada**. La CA pública está en `/etc/kraker-web-direct/ca.crt`.
+Transfiérela por SFTP/SCP autenticados, o copia solo el PEM público que
+muestra `cat /etc/kraker-web-direct/ca.crt` a un archivo .crt. Comprueba
+la huella SHA256 impresa por el instalador (se puede consultar con
+`openssl x509 -in /etc/kraker-web-direct/ca.crt -noout -fingerprint -sha256`).
+Instala esa CA en el dispositivo desde los ajustes de seguridad/credenciales
+si el navegador admite CAs de usuario. Es una configuración privada de
+confianza; no omitas avisos TLS ni compartas `ca.key`, `tls.key` o
+`password`. El certificado del servidor contiene la IP exacta y vence
+en 365 días; necesita renovación antes de vencer. La CA dura 5 años.
+No es un certificado de una CA pública.
+
+Sin CA instalada el navegador rechazará la conexión o mostrará advertencia.
+Si se cambia de Wi-Fi/IP pública, desde la nueva conexión SSH:
+
+```bash
+bash /root/kraker-master-gaming/blood-experimental/web/install-direct.sh --refresh-ip
+```
+
+Esto reinicia **solo** el servicio web HTTPS, no los túneles de juego. Las
+reglas UFW antiguas no se borran automáticamente; el servidor web ya no
+acepta la IP anterior. Para detener el acceso directo:
+`systemctl disable --now kraker-web-https.service`. No modifica la
+instalación privada.
+
+Validado localmente: autenticación y allowlist de origen/Host/HTTPS,
+protección de POST, petición real de TLS con certificado de IP y CA privada,
+401 sin contraseña, 200 con contraseña y rechazo de CA no confiada. No se
+ha ejecutado el instalador de sistema en la VPS.
