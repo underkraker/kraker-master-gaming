@@ -115,3 +115,50 @@ Validado localmente: autenticación y allowlist de origen/Host/HTTPS,
 protección de POST, petición real de TLS con certificado de IP y CA privada,
 401 sin contraseña, 200 con contraseña y rechazo de CA no confiada. No se
 ha ejecutado el instalador de sistema en la VPS.
+
+## Administración real (usuarios, firewall, servicios)
+
+Actualización de una instancia web ya instalada:
+```bash
+cd /root/kraker-master-gaming/blood-experimental
+git pull --ff-only origin blood-experimental
+bash web/admin/install-admin.sh
+```
+
+El instalador único también incluye esta actualización para instalaciones
+nuevas. Se actualizan las interfaces privada/HTTPS existentes y se reinician
+solo los servicios web que estaban activos. Las conexiones de juegos no
+se reinician durante la instalación de la interfaz.
+
+El servidor web sigue siendo no privilegiado. Un grupo local dedicado
+autoriza acceso a un socket Unix 0660 activado por systemd. El proceso root
+separado admite exclusivamente las acciones fijas del broker, valida
+parámetros y confirmación, no utiliza shell interpolado por el usuario y
+no tiene listener de red. Registra solo nombre de acción y resultado,
+nunca contraseñas ni argumentos. Las acciones se ejecutan de una en una.
+No concedas el grupo kraker-web-control a otros usuarios.
+
+Funciones: crear/listar/eliminar cuentas Linux SSH registradas, bloquear
+vencidas, puertos UFW TCP/UDP con origen explícito limitado, reglas estándar
+SSH/TLS, servicios permitidos (iniciar/detener/reiniciar/logs), configurar
+SSL/WS/Stunnel, Dropbear, BadVPN, BBR, Fail2Ban, Watchdog, diagnóstico de
+TTY/P2P/sistema, instalación rápida y preparación de paquete. El panel
+muestra contraseña generada solo al crear la cuenta. La cuenta tiene shell
+Bash; el límite TTY es orientativo. Solo se eliminan cuentas administradas
+sin grupos adicionales distintos del propio grupo y users; se conserva
+el directorio home.
+
+No se permite activar/desactivar el firewall global, abrir los puertos
+privados 7100/7200/7300/8787/8443, eliminar reglas preexistentes ni ejecutar
+órdenes arbitrarias. Una regla UFW no es un listener ni configura el
+firewall del proveedor. Para puertos personalizados indicar una IP o
+red hasta /24 IPv4 o /64 IPv6; las reglas estándar conservan el
+comportamiento del panel original. La desinstalación total del panel
+permanece en terminal. Las configuraciones de servicios pueden cortar
+sesiones existentes y requieren confirmación explícita.
+
+Validación local: `python3 web/admin/test_broker.py` desde la carpeta
+blood-experimental, con comandos de sistema simulados; `python3 web/test_web.py`
+para HTTP, confirmaciones de origen, límite de solicitudes y consultas
+al broker simulado. No se crearon usuarios, abrieron puertos ni cambiaron
+servicios en el servidor real durante esta validación.
