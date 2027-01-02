@@ -16,7 +16,7 @@
       <a href="#gaming" class="nav-link">Gaming & Blood</a>
       <a href="#administracion" class="nav-link">Administración</a>
     </nav>
-    <div class="sidebar-bottom"><span class="dot"></span> <span id="access-mode">Acceso restringido</span><br><small>Panel de diagnóstico</small></div>
+    <div class="sidebar-bottom"><span class="dot"></span> <span id="access-mode">Acceso restringido</span><br><small>Administración de servidor</small></div>
   </aside>
   <main id="inicio">
     <header class="topbar">
@@ -45,18 +45,44 @@
       </div>
     </section>
     <section id="administracion" class="section">
-      <div class="section-head"><div><h2>Administración avanzada</h2><p>Cambios de servicios, cuentas, BBR y firewall se realizan desde el menú de terminal.</p></div></div>
-      <article class="panel admin">
-        <div><h3>Consola KRAKER</h3><p class="foot">Abre el panel original dentro de tu sesión SSH.</p></div>
-        <div class="command"><code>kraker</code><button id="copy" class="secondary">Copiar comando</button></div>
-      </article>
-      <div class="admin-grid">
-        <article class="mini"><strong>Conexiones</strong><small>SSL / WebSocket · BadVPN · Dropbear · Firewall</small></article>
-        <article class="mini"><strong>Usuarios y protección</strong><small>Gestión de usuarios · Fail2Ban · TTY · P2P</small></article>
-        <article class="mini"><strong>Mantenimiento</strong><small>Watchdog · Restauración de red · Paquetes</small></article>
+      <div class="section-head"><div><h2>Administración del servidor</h2><p>Las acciones modifican tu VPS y requieren confirmación.</p></div></div>
+      <div class="notice" id="admin-status" role="status">Listo para administrar. Los cambios pueden desconectar jugadores.</div>
+      <div class="two-col">
+        <article class="panel">
+          <h3>Usuarios SSH</h3><p class="foot">Crea cuentas Linux con Bash y vencimiento. El límite TTY es orientativo.</p>
+          <form id="user-form" class="form-grid">
+            <label>Usuario<input id="user-name" required maxlength="32" pattern="[a-z_][a-z0-9_-]{0,31}" autocomplete="off" placeholder="gamer01"></label>
+            <label>Contraseña (opcional)<input id="user-password" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Generar automáticamente"></label>
+            <label>Días de vigencia<input id="user-days" type="number" min="1" max="3650" value="30" required></label>
+            <label>Límite TTY<input id="user-tty" type="number" min="1" max="99" value="2" required></label>
+            <button class="primary" type="submit">Crear usuario</button>
+            <button id="users-expired" class="secondary" type="button" data-action="users.expired">Bloquear vencidos</button>
+          </form>
+          <div id="new-credential" class="credential" hidden></div>
+          <div class="subhead"><h3>Usuarios registrados</h3><button class="secondary" id="list-users">Actualizar</button></div>
+          <div id="user-list" class="list">—</div>
+        </article>
+        <article class="panel">
+          <h3>Puertos y firewall</h3><p class="foot">Reglas UFW. No se activa UFW ni se publican los puertos privados de BadVPN o del panel.</p>
+          <form id="port-form" class="form-grid">
+            <label>Puerto<input id="port-number" type="number" min="1" max="65535" value="8080" required></label>
+            <label>Protocolo<select id="port-proto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label>
+            <label class="full">IP o red de origen autorizada<input id="port-source" required maxlength="64" placeholder="IP pública o red /24"></label>
+            <button class="primary" type="submit">Abrir puerto</button>
+            <button class="secondary" type="button" data-action="ports.status" data-read="true">Ver reglas UFW</button>
+          </form>
+          <button class="secondary" data-action="ports.standard">Aplicar puertos estándar SSH/TLS</button>
+        </article>
       </div>
+      <div class="two-col admin-actions">
+        <article class="panel"><h3>Servicios</h3><label>Servicio<select id="service-unit"><option value="dropbear">Dropbear SSH</option><option value="kraker-gateway">Gateway TLS / WS</option><option value="kraker-ssl">Stunnel</option><option value="kraker-udp">BadVPN</option><option value="fail2ban">Fail2Ban</option><option value="kraker-watchdog.timer">Watchdog</option></select></label><div class="action-grid"><button class="secondary" data-service="start">Iniciar</button><button class="secondary danger" data-service="stop">Detener</button><button class="secondary" data-service="restart">Reiniciar</button><button class="secondary" data-service="logs">Ver eventos</button></div></article>
+        <article class="panel"><h3>Conexiones e instalación</h3><div class="action-grid"><button class="secondary" data-action="quick.install">Instalación rápida</button><button class="secondary" data-action="ssl.gateway">Configurar TLS/WS</button><button class="secondary" data-action="ssl.stunnel">Configurar Stunnel</button><button class="secondary danger" data-action="ssl.stop">Detener TLS</button><button class="secondary" data-action="badvpn.install">Instalar BadVPN</button><button class="secondary" data-action="badvpn.verify" data-read="true">Verificar BadVPN</button><button class="secondary" data-action="badvpn.reconfigure">Reconfigurar BadVPN</button><button class="secondary" data-action="dropbear.configure">Configurar Dropbear</button></div></article>
+        <article class="panel"><h3>Rendimiento y protección</h3><div class="action-grid"><button class="secondary" data-action="bbr.apply">Activar BBR</button><button class="secondary" data-action="bbr.status" data-read="true">Consultar BBR</button><button class="secondary danger" data-action="bbr.revert">Revertir BBR</button><button class="secondary" data-action="security.configure">Configurar Fail2Ban</button><button class="secondary" data-action="tty.diagnose" data-read="true">Diagnóstico TTY</button><button class="secondary" data-action="p2p.diagnose" data-read="true">Diagnóstico P2P</button></div></article>
+        <article class="panel"><h3>Mantenimiento</h3><div class="action-grid"><button class="secondary" data-action="watchdog.status" data-read="true">Estado Watchdog</button><button class="secondary" data-action="watchdog.install">Activar Watchdog</button><button class="secondary danger" data-action="watchdog.remove">Retirar Watchdog</button><button class="secondary" data-action="system.diagnose" data-read="true">Diagnóstico completo</button><button class="secondary" data-action="package.prepare">Preparar paquete</button></div><p class="foot">La desinstalación total continúa disponible solo mediante <code>kraker</code> en la terminal.</p></article>
+      </div>
+      <article class="panel result-panel"><h3>Resultado de operación</h3><pre id="admin-output" aria-live="polite">Sin operaciones realizadas.</pre></article>
     </section>
-    <footer>KRAKER MASTER GAMING · Web privada · No ejecuta comandos de administración como root.</footer>
+    <footer>KRAKER MASTER GAMING · Web privada · Administración mediante acciones autorizadas.</footer>
   </main>
 </body>
 </html>
