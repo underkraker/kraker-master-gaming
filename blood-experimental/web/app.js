@@ -53,6 +53,44 @@ async function startProbe() {
 }
 $("refresh").addEventListener("click",refresh);
 $("probe").addEventListener("click",startProbe);
-$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText("kraker");text("copy","Copiado");}catch{text("copy","Copia: kraker");}});
 document.querySelectorAll(".nav-link").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",a===b));}));
 refresh();setInterval(refresh,12000);
+
+let adminBusy=false;
+async function adminRequest(action,fields={},mutate=false,label="") {
+  if(adminBusy){text("admin-status","Hay una operación en curso. Espera a que termine.");return null;}
+  if(mutate&&!window.confirm("¿Aplicar "+(label||action)+"? Puede modificar tu VPS o desconectar jugadores."))return null;
+  adminBusy=true; text("admin-status","Ejecutando "+(label||action)+"…");
+  try {
+    const res=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json","X-Kraker-Action":"admin"},body:JSON.stringify({action,...fields,...(mutate?{confirm:"APLICAR"}:{})})});
+    const data=await res.json();
+    if(!res.ok||!data.ok){text("admin-status","Operación no completada");text("admin-output",data.message||"Error de administración");return null;}
+    text("admin-status","Operación completada");text("admin-output",data.message||"Consulta completada.");
+    return data;
+  } catch(e){text("admin-status","No se pudo confirmar el resultado. Comprueba el estado antes de repetir.");return null;}
+  finally{adminBusy=false;refresh();}
+}
+async function listUsers(){
+  const data=await adminRequest("users.list");
+  if(!data)return;
+  const list=$("user-list");list.replaceChildren();
+  for(const u of data.users){
+    const row=el("div","user-row"), details=el("div");
+    details.append(el("strong","",u.name),el("small","", "Vence: "+u.expires+" · TTY "+u.tty));
+    const btn=el("button","secondary danger",u.managed?"Eliminar":"Legado / protegido");btn.disabled=!u.managed;
+    btn.addEventListener("click",async()=>{if(await adminRequest("users.delete",{name:u.name},true,"eliminar "+u.name))listUsers();});
+    row.append(details,btn);list.append(row);
+  }
+  if(!data.users.length)list.append(el("p","foot","Sin usuarios registrados."));
+}
+$("list-users").addEventListener("click",listUsers);
+$("user-form").addEventListener("submit",async e=>{
+  e.preventDefault();const pass=$("user-password");
+  const credential=$("new-credential");credential.hidden=true;credential.textContent="";
+  const data=await adminRequest("users.create",{name:$("user-name").value,days:Number($("user-days").value),tty:Number($("user-tty").value),password:pass.value},true,"crear cuenta Linux con acceso SSH");
+  pass.value="";
+  if(data){credential.hidden=false;credential.textContent="Usuario: "+data.user+"\nContraseña (solo esta vez): "+data.password+"\nVence: "+data.expires;await listUsers();}
+});
+$("port-form").addEventListener("submit",async e=>{e.preventDefault();await adminRequest("ports.allow",{port:Number($("port-number").value),protocol:$("port-proto").value,source:$("port-source").value},true,"abrir puerto para el origen indicado");});
+document.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>adminRequest(button.dataset.action,{},button.dataset.read!=="true",button.textContent)));
+document.querySelectorAll("[data-service]").forEach(button=>button.addEventListener("click",()=>adminRequest("service."+button.dataset.service,{unit:$("service-unit").value},button.dataset.service!=="logs",button.textContent+" "+$("service-unit").value)));
