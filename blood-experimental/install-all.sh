@@ -19,13 +19,14 @@ case "${1:-}" in
     --direct) [[ $# -ge 2 && $# -le 3 ]] || die "Uso: bash install-all.sh --direct IP_VPS [IP_CLIENTE]"; mode=direct; public=$2; client=${3:-} ;;
     *) die "Uso: bash install-all.sh [--check|--direct IP_VPS [IP_CLIENTE]]" ;;
 esac
-for f in "$base" "$src/toolchain.sh" "$src/build.sh" "$src/install-dashboard.sh" "$src/web/install-web.sh" "$src/web/install-direct.sh"; do
+for f in "$base" "$src/toolchain.sh" "$src/build.sh" "$src/install-dashboard.sh" "$src/web/install-web.sh" "$src/web/install-direct.sh" "$src/web/admin/install-admin.sh"; do
     [[ -f "$f" && ! -L "$f" ]] || die "Falta $f; descarga el repositorio completo."
     bash -n "$f"
 done
 [[ $(hash "$base") == c05bbb482b218030992943cbebeac17e5e3029d71af4ade2183b071d0658a260 ]] || die "Instalador base no coincide."
 [[ $(hash "$src/menu-dashboard.sh") == "$dashboard" ]] || die "Menú Dashboard no coincide."
 bash "$src/web/install-web.sh" --check
+bash "$src/web/admin/install-admin.sh" --check
 [[ $mode != check ]] || { echo "Instalador unificado: prevalidación correcta (sin cambios)."; exit 0; }
 (( EUID == 0 )) || die "Ejecuta como root."
 . /etc/os-release
@@ -89,6 +90,12 @@ if [[ $mode == direct ]]; then
     else
         bash "$src/web/install-direct.sh" "$public" "$client"
     fi
+fi
+if [[ -f /etc/systemd/system/kraker-web-control.socket && -f /opt/kraker-web-admin/broker.py ]]; then
+    systemctl is-active --quiet kraker-web-control.socket || systemctl start kraker-web-control.socket
+    echo "Administrador web ya instalado."
+else
+    bash "$src/web/admin/install-admin.sh"
 fi
 echo "Terminal: kraker"
 echo "Web privado: http://127.0.0.1:8787 (SSH)"
