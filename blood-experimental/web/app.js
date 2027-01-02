@@ -25,6 +25,7 @@ function renderProbe(p) {
 }
 function render(s) {
   text("machine",[s.os,s.hostname].filter(Boolean).join(" · "));
+  text("access-mode",s.access_mode||"Acceso restringido");
   text("ram",s.memory_percent===null?"—":s.memory_percent+"%");
   $("ram-bar").style.width=Math.max(0,Math.min(100,s.memory_percent||0))+"%";
   text("load",s.load_1m);
@@ -40,8 +41,8 @@ function render(s) {
 }
 async function refresh() {
   if(fetching)return;fetching=true;$("refresh").disabled=true;
-  try{const res=await fetch("/api/status",{cache:"no-store"});if(!res.ok)throw Error();render(await res.json());note("Conectado por SSH · datos de la VPS actualizados.");}
-  catch{note("No se pudo consultar el servidor. Revisa el túnel SSH.",true);}
+  try{const res=await fetch("/api/status",{cache:"no-store"});if(!res.ok)throw Error();render(await res.json());note("Conectado · datos de la VPS actualizados.");}
+  catch{note("No se pudo consultar el servidor. Revisa la conexión de acceso.",true);}
   finally{fetching=false;$("refresh").disabled=false;}
 }
 async function startProbe() {
