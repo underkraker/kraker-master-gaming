@@ -55,3 +55,29 @@ reales, interoperabilidad con un proceso BadVPN real ni mejoras de latencia.
 La herramienta experimental no modifica ni reemplaza el instalador principal.
 
 Blood: https://github.com/anomalyco/blood
+
+## Integración opcional en el menú v3.3
+
+Después de compilar, desde esta carpeta en la VPS:
+
+```bash
+bash install-menu.sh --check
+sudo bash install-menu.sh
+kraker
+```
+
+Selecciona **19 — Diagnóstico Blood (nativo)**. También puedes consultar
+`kraker blood status` o ejecutar `kraker blood probe` desde cualquier carpeta.
+La integración añade una opción al menú, mantiene los módulos existentes y
+copia el ejecutable local a /opt/kraker. Requiere el menú v3.3 publicado,
+verificado por SHA256. Si el menú está personalizado, se detiene. No instala
+servicios ni cambia puertos, usuarios, BBR o firewall.
+
+Para recuperar el menú anterior, ejecuta `sudo bash install-menu.sh --revert`
+desde esta carpeta. El respaldo se conserva y el binario no se elimina.
+Una futura reinstalación del panel base puede quitar la opción experimental.
+
+Pruebas de la integración: `python3 test_menu.py` después de compilar,
+en temporales aislados, comprueba instalación repetida, llamada CLI, opción
+19, retorno al menú, restauración y rechazo de cambios desconocidos.
+No ejecuta el instalador real sobre /opt/kraker durante la prueba.
