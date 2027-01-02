@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KRAKER MASTER · Gaming Control</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#inicio"><span class="brand-mark">K</span><span>KRAKER MASTER<small>GAMING CONTROL</small></span></a>
+    <nav aria-label="Navegación">
+      <a href="#inicio" class="nav-link active">Resumen</a>
+      <a href="#conexiones" class="nav-link">Conexiones</a>
+      <a href="#gaming" class="nav-link">Gaming & Blood</a>
+      <a href="#administracion" class="nav-link">Administración</a>
+    </nav>
+    <div class="sidebar-bottom"><span class="dot"></span> Acceso privado SSH<br><small>Panel de diagnóstico</small></div>
+  </aside>
+  <main id="inicio">
+    <header class="topbar">
+      <div><div class="eyebrow">INFRAESTRUCTURA / RESUMEN</div><h1>Centro de control</h1><p id="machine">Consultando servidor…</p></div>
+      <button id="refresh" class="secondary">↻ Actualizar</button>
+    </header>
+    <div class="notice" id="notice" role="status">Conectando con la VPS…</div>
+    <section class="metrics" aria-label="Rendimiento">
+      <article class="metric"><span>Memoria RAM</span><div class="metric-value" id="ram">—</div><div class="bar"><div id="ram-bar"></div></div><small>Uso según memoria disponible</small></article>
+      <article class="metric"><span>Carga del servidor</span><div class="metric-value" id="load">—</div><small>Promedio en 1 minuto</small><div class="metric-sub" id="uptime">—</div></article>
+      <article class="metric"><span>RTT BadVPN local</span><div class="metric-value cyan" id="latency">—</div><small id="latency-note">Aún sin prueba web</small></article>
+      <article class="metric"><span>Usuarios registrados</span><div class="metric-value" id="users">—</div><small>No incluye sesiones simultáneas</small></article>
+    </section>
+    <section id="conexiones" class="section">
+      <div class="section-head"><div><h2>Conexiones y servicios</h2><p>Estado reportado por systemd</p></div><div id="updated" class="subtle">Sin actualizar</div></div>
+      <div class="two-col">
+        <article class="panel"><h3>Servicios</h3><div id="services" class="list"></div></article>
+        <article class="panel"><h3>Puertos TCP locales</h3><div id="ports" class="port-grid"></div><p class="foot">La escucha local no confirma acceso desde Internet. No se modifica el firewall.</p></article>
+      </div>
+    </section>
+    <section id="gaming" class="section">
+      <div class="section-head"><div><h2>Gaming performance</h2><p>Estado de red y prueba nativa de BadVPN</p></div></div>
+      <div class="two-col gaming-grid">
+        <article class="panel network"><h3>Optimización TCP</h3><div class="network-row"><span>Congestión</span><strong id="bbr">—</strong></div><div class="network-row"><span>Qdisc</span><strong id="qdisc">—</strong></div><div class="network-row"><span>Blood nativo</span><strong id="blood">—</strong></div></article>
+        <article class="panel probe"><div class="probe-head"><div><h3>Prueba de latencia local</h3><p class="foot">15 rondas en 7100, 7200 y 7300. No es ping a juegos.</p></div><button id="probe" class="primary">Ejecutar prueba</button></div><div id="probe-result" class="probe-result" role="status">Sin prueba ejecutada desde este panel.</div><div id="probe-rows"></div></article>
+      </div>
+    </section>
+    <section id="administracion" class="section">
+      <div class="section-head"><div><h2>Administración avanzada</h2><p>Cambios de servicios, cuentas, BBR y firewall se realizan desde el menú de terminal.</p></div></div>
+      <article class="panel admin">
+        <div><h3>Consola KRAKER</h3><p class="foot">Abre el panel original dentro de tu sesión SSH.</p></div>
+        <div class="command"><code>kraker</code><button id="copy" class="secondary">Copiar comando</button></div>
+      </article>
+      <div class="admin-grid">
+        <article class="mini"><strong>Conexiones</strong><small>SSL / WebSocket · BadVPN · Dropbear · Firewall</small></article>
+        <article class="mini"><strong>Usuarios y protección</strong><small>Gestión de usuarios · Fail2Ban · TTY · P2P</small></article>
+        <article class="mini"><strong>Mantenimiento</strong><small>Watchdog · Restauración de red · Paquetes</small></article>
+      </div>
+    </section>
+    <footer>KRAKER MASTER GAMING · Web privada · No ejecuta comandos de administración como root.</footer>
+  </main>
+</body>
+</html>
