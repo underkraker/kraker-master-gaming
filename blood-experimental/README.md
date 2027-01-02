@@ -1,0 +1,57 @@
+# KRAKER MASTER GAMING — Blood experimental
+
+Primera fase de migración a Blood 0.0.30 (pre-alpha). Implementa un ejecutable
+nativo de diagnóstico, separado del panel estable v3.3. No sustituye el gateway
+SSH/TLS, WebSocket, BadVPN, systemd, la gestión de usuarios ni el instalador.
+No cambia BBR, puertos, firewall ni configuración del servidor.
+
+## Probar en Linux x86_64
+
+Necesitas git, curl, tar, sha256sum y Clang 16 o posterior. En Ubuntu con
+Clang 16 disponible puedes instalar las dependencias con
+`sudo apt install git curl clang-16` y usar `BLOOD_CC=clang-16`.
+Se probó la compilación con Clang 19; otras versiones no fueron probadas aquí.
+No se requiere root para compilar ni ejecutar el diagnóstico.
+
+```bash
+git clone -b blood-experimental https://github.com/underkraker/kraker-master-gaming.git
+cd kraker-master-gaming/blood-experimental
+bash toolchain.sh
+BLOOD_BIN=./.blood-toolchain/blood bash build.sh
+./kraker-blood status
+./kraker-blood probe
+```
+
+Si Clang no está en PATH como `clang`, añade por ejemplo
+`BLOOD_CC=clang-16` al mismo comando de build.sh. El compilador se descarga
+de la publicación oficial, con versión y SHA256 fijos, dentro de esta carpeta.
+También se puede utilizar un Blood 0.0.30 previamente instalado.
+
+## Funciones
+
+- `status`: lee los valores de control de congestión TCP y qdisc predeterminados
+  que expone Linux. BBR actúa sobre TCP, no directamente sobre UDP.
+- `probe`: realiza cinco rondas por puerto TCP local (7100, 7200, 7300) mediante
+  PacketProto y un eco UDP local. Verifica los datos retornados con un token
+  aleatorio. Reporta intentos, fallos, RTT y variación entre muestras consecutivas
+  exitosas en microsegundos. No mide el ping a un juego real ni la pérdida del
+  tráfico de un jugador. Si no está instalado BadVPN, habrá fallos de conexión.
+- `stats 5 1000 3000 2000`: calcula métricas con muestras manuales. Salida
+  0 si todas las rondas son exitosas, 1 si hay fallos, 2 para argumentos inválidos
+  detectados por la CLI.
+- `watchdog-sim degraded 0 500`: evalúa una política de recuperación sin
+  reiniciar ningún servicio. Estados: disabled, healthy, degraded, down.
+
+## Verificación
+
+`build.sh` ejecuta check, pruebas unitarias en VM y nativas, lint y build.
+Se ejecutó también `python3 test_integration.py` con 15 rondas ante un relay
+simulado, respuestas TCP fragmentadas, puertos caídos y verificaciones CLI.
+**Ejecuta ese simulador únicamente en un entorno aislado sin BadVPN activo**:
+ocupa temporalmente los puertos TCP locales 7100, 7200 y 7300.
+
+No se ha probado una instalación completa en una VPS, tráfico de juegos
+reales, interoperabilidad con un proceso BadVPN real ni mejoras de latencia.
+La herramienta experimental no modifica ni reemplaza el instalador principal.
+
+Blood: https://github.com/anomalyco/blood
