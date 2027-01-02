@@ -158,3 +158,12 @@ submenús con servicios simulados, encuadres a 40 y 80 columnas, persistencia
 de RTT correcto y de fallos, cancelación, actualización desde versiones
 anteriores, rechazo de menús desconocidos y reversión. No se ejecutó el
 instalador contra la VPS.
+
+## Instalador único (terminal + Blood + web)
+
+En Ubuntu 24.04 amd64, desde la copia del repositorio:
+`bash install-all.sh` instala los componentes con web privada por SSH.
+Para HTTPS directo y restringido a la IP pública del cliente:
+`bash install-all.sh --direct IP_VPS`. Ver [web/README.md](web/README.md)
+para el certificado CA privado y la confianza inicial. Se conservan las
+instalaciones reconocidas y no se reprovisionan servicios ya instalados.
