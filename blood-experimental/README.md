@@ -167,3 +167,9 @@ Para HTTPS directo y restringido a la IP pública del cliente:
 `bash install-all.sh --direct IP_VPS`. Ver [web/README.md](web/README.md)
 para el certificado CA privado y la confianza inicial. Se conservan las
 instalaciones reconocidas y no se reprovisionan servicios ya instalados.
+
+### Administración web
+`bash web/admin/install-admin.sh` habilita las acciones de administración
+a través de un socket local con lista cerrada de operaciones. El instalador
+unificado también lo integra. Consulta web/README.md para límites y
+pruebas.
