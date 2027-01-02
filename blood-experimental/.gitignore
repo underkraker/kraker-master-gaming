@@ -1,0 +1,5 @@
+/.blood-toolchain/
+/.blood-download.*/
+/kraker-blood
+/integration.log
+/__pycache__/
