@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hmac
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,25 @@ HERE = Path(__file__).resolve().parent
 BINARY = HERE / "kraker-blood"
 SNAPSHOT = Path("/var/lib/kraker-web-data/status.json")
 HOSTS = {"127.0.0.1:8787", "localhost:8787"}
+
+
+def access_policy(request):
+    """Private loopback by default; optional separately installed HTTPS listener."""
+    direct = os.environ.get("KRAKER_DIRECT_IP")
+    allowed = os.environ.get("KRAKER_ALLOWED_IP")
+    host = request.headers.get("host", "")
+    client = request.client.host if request.client else ""
+    if direct is None and allowed is None:
+        return (host in HOSTS and client == "127.0.0.1"), "http://" + host
+    try:
+        # Only IPv4 in this first direct-access installer.
+        public = str(ipaddress.IPv4Address(direct))
+        source = str(ipaddress.IPv4Address(allowed))
+    except (ValueError, TypeError):
+        return False, ""
+    return (host == public + ":8443" and client == source
+            and request.url.scheme == "https"), "https://" + public + ":8443"
+
 UNITS = {
     "dropbear": "Dropbear SSH", "kraker-gateway": "Gateway TLS / WS",
     "kraker-ssl": "Stunnel TLS", "kraker-udp": "BadVPN",
@@ -72,14 +92,14 @@ def authenticate(request):
 
 @app.middleware("http")
 async def protect(request: Request, call_next):
-    host = request.headers.get("host", "")
-    if host not in HOSTS or not request.client or request.client.host != "127.0.0.1":
-        response = PlainTextResponse("Acceso únicamente por túnel SSH.", status_code=403)
+    allowed, origin = access_policy(request)
+    if not allowed:
+        response = PlainTextResponse("Acceso desde origen no autorizado.", status_code=403)
     elif not authenticate(request):
         response = PlainTextResponse("Autenticación requerida.", status_code=401,
                                      headers={"WWW-Authenticate": 'Basic realm="KRAKER privado", charset="UTF-8"'})
     elif request.method == "POST" and (
-        request.headers.get("origin") != "http://" + host
+        request.headers.get("origin") != origin
         or request.headers.get("x-kraker-action") != "diagnostic"
     ):
         response = PlainTextResponse("Origen no autorizado.", status_code=403)
@@ -134,6 +154,7 @@ def system_status():
         pass
     users = snapshot.get("registered_users")
     return {
+        "access_mode": "HTTPS restringido" if os.environ.get("KRAKER_DIRECT_IP") else "SSH privado",
         "hostname": read("/proc/sys/kernel/hostname"),
         "os": next((line.partition("=")[2].strip('"') for line in
                     (read("/etc/os-release") or "").splitlines() if line.startswith("PRETTY_NAME=")), None),
