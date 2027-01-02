@@ -8,12 +8,14 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import subprocess
 import threading
 import time
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from starlette.concurrency import run_in_threadpool
 
 HERE = Path(__file__).resolve().parent
 BINARY = HERE / "kraker-blood"
@@ -100,7 +102,7 @@ async def protect(request: Request, call_next):
                                      headers={"WWW-Authenticate": 'Basic realm="KRAKER privado", charset="UTF-8"'})
     elif request.method == "POST" and (
         request.headers.get("origin") != origin
-        or request.headers.get("x-kraker-action") != "diagnostic"
+        or request.headers.get("x-kraker-action") != ("admin" if request.url.path == "/api/admin" else "diagnostic")
     ):
         response = PlainTextResponse("Origen no autorizado.", status_code=403)
     else:
@@ -231,3 +233,48 @@ def probe():
         return result
     finally:
         probe_lock.release()
+
+BROKER = "/run/kraker-web-control.sock"
+
+def admin_call(payload):
+    data = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode()
+    if len(data) > 8192:
+        return {"ok":False,"message":"Solicitud demasiado grande."}
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+            client.settimeout(5)
+            client.connect(BROKER)
+            client.sendall(data+b"\n")
+            client.settimeout(330)
+            reply = bytearray()
+            while b"\n" not in reply and len(reply) <= 65536:
+                part = client.recv(min(4096,65537-len(reply)))
+                if not part:
+                    break
+                reply.extend(part)
+            if not reply.endswith(b"\n") or len(reply)>65536:
+                raise ValueError()
+            result=json.loads(reply)
+            if not isinstance(result,dict) or not isinstance(result.get("ok"),bool):
+                raise ValueError()
+            return result
+    except (OSError,ValueError):
+        return {"ok":False,"message":"Administrador no disponible o tiempo agotado. Comprueba el estado antes de repetir."}
+
+
+@app.post("/api/admin")
+async def administration(request: Request):
+    if request.headers.get("content-type","").split(";",1)[0] != "application/json":
+        return JSONResponse({"ok":False,"message":"Formato no autorizado."},status_code=415)
+    data=bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data)>8192:
+            return JSONResponse({"ok":False,"message":"Solicitud demasiado grande."},status_code=413)
+    try:
+        payload=json.loads(data)
+    except (ValueError,UnicodeError):
+        return JSONResponse({"ok":False,"message":"JSON inválido."},status_code=400)
+    if not isinstance(payload,dict):
+        return JSONResponse({"ok":False,"message":"Solicitud inválida."},status_code=400)
+    return await run_in_threadpool(admin_call,payload)
